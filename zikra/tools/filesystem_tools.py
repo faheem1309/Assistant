@@ -32,3 +32,6 @@ def create_folder(name, base=None):
     target = base / name
     target.mkdir(parents=True, exist_ok=True)
     return str(target)
+
+def college_timetables_dir():
+    return Path(os.environ.get("USERPROFILE", "~")).expanduser() / "Documents" / "College" / "Timetables"

@@ -1,7 +1,8 @@
 import json
 from pathlib import Path
 
-DEFAULTS = {"assistant_name": "Zikra", "voice_enabled": False, "cloud_ai_enabled": False,
+DEFAULTS = {"assistant_name": "Zikra", "creator_name": "", "voice_enabled": False,
+            "voice_commands_enabled": False, "cloud_ai_enabled": False,
             "confirm_file_changes": True, "college_website": ""}
 
 class Settings:

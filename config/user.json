@@ -1,6 +1,8 @@
 {
   "assistant_name": "Zikra",
+  "creator_name": "Faheem Ahmed",
   "voice_enabled": true,
+  "voice_commands_enabled": true,
   "cloud_ai_enabled": false,
   "confirm_file_changes": true,
   "college_website": ""

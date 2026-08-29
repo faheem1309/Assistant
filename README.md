@@ -11,6 +11,9 @@ Included:
 - Confirmation dialogs for file-changing workflows
 - Persisted settings and permissions panel
 - Optional local spoken task responses
+- Push-to-talk voice commands (when enabled in Settings)
+- Date/time and configurable creator-profile responses
+- Installed-app discovery, launch, and confirmation-gated app closing
 - Task logging
 
 Requirements:
@@ -26,6 +29,7 @@ Run:
     python main.py
 
 To enable speech, open **Settings & Permissions** and select **Speak Zikra's task responses**.
+To use the microphone, also select **Enable push-to-talk voice commands**, then press **LISTEN**. Voice recognition uses Google's speech recognition service, so it needs an internet connection. Zikra only listens after the button is pressed.
 
 Example commands:
 - open chrome
@@ -35,8 +39,14 @@ Example commands:
 - find pdf files
 - create folder Reports
 - find the latest timetable PDF for my college
+- what is the date
+- what time is it
+- who created you
+- list installed apps
+- open Spotify
+- close Notepad
 
-For the timetable workflow, add the college URL in **Settings & Permissions**. Zikra plans and validates the request, then asks for confirmation before any download or file change. It currently opens Chrome and pauses before website automation; the browser automation adapter is the next implementation step.
+For the timetable workflow, add the college URL in **Settings & Permissions**. Zikra plans and validates the request, then asks for confirmation before any download or file change. For public, link-based college websites it opens Chrome, searches the configured domain for a matching timetable PDF, downloads it into `Documents/College/Timetables`, and verifies the PDF before reporting completion. Login-only, JavaScript-only, and CAPTCHA-protected portals are not supported yet.
 
 Safety:
 Zikra does NOT execute arbitrary shell commands from natural language. Only registered, allow-listed tools are exposed.
