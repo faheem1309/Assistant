@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBo
 from ..tools.system_tools import get_system_status
 from ..core.voice import VoiceService
 from ..core.voice_commands import VoiceCommandWorker
+from .task_worker import TaskWorker
 
 STYLE = """
 QMainWindow, QWidget { background:#070b10; color:#d9f7ff; font-family:'Segoe UI'; }
@@ -60,6 +61,7 @@ class ZikraWindow(QMainWindow):
         self.voice = VoiceService()
         self.pending_command = None
         self.voice_worker = None
+        self.task_worker = None
         self.setWindowTitle("ZIKRA — Autonomous Windows Assistant")
         self.resize(1220, 760)
         self.setStyleSheet(STYLE)
@@ -99,7 +101,7 @@ class ZikraWindow(QMainWindow):
             button = QPushButton(label); button.clicked.connect(lambda _, c=command: self.run_command(c)); sl.addWidget(button)
         sl.addStretch(); body.addWidget(side, 1); main.addLayout(body)
         row = QHBoxLayout(); self.input = QLineEdit(); self.input.setPlaceholderText("Ask Zikra to do something..."); self.input.returnPressed.connect(self.submit); row.addWidget(self.input)
-        send = QPushButton("EXECUTE"); send.clicked.connect(self.submit); row.addWidget(send); main.addLayout(row)
+        self.send = QPushButton("EXECUTE"); self.send.clicked.connect(self.submit); row.addWidget(self.send); main.addLayout(row)
         self.listen = QPushButton("LISTEN")
         self.listen.clicked.connect(self.listen_for_command)
         row.addWidget(self.listen)
@@ -159,22 +161,36 @@ class ZikraWindow(QMainWindow):
         self.progress.setValue(int((update.step / update.total) * 100) if update.total else 0)
         self.tool_status.setText(f"{update.tool or 'planner'} • {label}")
         self.log.append(f"[{label}] {update.title}" + (f" — {update.detail}" if update.detail else ""))
-        QApplication.processEvents()
 
     def run_command(self, text, confirmed=False):
+        if self.task_worker and self.task_worker.isRunning():
+            self.log.append("[TASK] Zikra is already working on a task.")
+            return
         self.pending_command = text
         self.log.append(f"> {text}")
-        try:
-            result = self.orchestrator.execute(text, confirmed=confirmed, on_update=self._task_update)
-            self.log.append(result)
-            self._speak(result)
-            if result.startswith("CONFIRM:"):
-                answer = self._confirm(result)
-                if answer: self.run_command(text, confirmed=True)
-                else: self._task_update(type("Update", (), {"title":"Task cancelled", "state":"waiting", "step":0, "total":0, "detail":"No changes were made.", "tool":"permissions"})())
-            elif "paused" not in result.lower() and "add your college website" not in result.lower(): self.state.setText("LISTENING")
-        except Exception as error:
-            self.log.append(f"[ERROR] {error}"); self.state.setText("ERROR")
+        self.send.setEnabled(False)
+        self.task_worker = TaskWorker(self.orchestrator, text, confirmed, self)
+        self.task_worker.updated.connect(self._task_update)
+        self.task_worker.completed.connect(self._task_completed)
+        self.task_worker.failed.connect(self._task_failed)
+        self.task_worker.finished.connect(lambda: self.send.setEnabled(True))
+        self.task_worker.start()
+
+    def _task_completed(self, command, result, confirmed):
+        self.log.append(result)
+        self._speak(result)
+        if result.startswith("CONFIRM:"):
+            if self._confirm(result):
+                QTimer.singleShot(0, lambda: self.run_command(command, confirmed=True))
+            else:
+                self._task_update(type("Update", (), {"title":"Task cancelled", "state":"waiting", "step":0, "total":0, "detail":"No changes were made.", "tool":"permissions"})())
+        elif "add your college website" not in result.lower():
+            self.state.setText("LISTENING")
+
+    def _task_failed(self, error):
+        self.log.append(f"[ERROR] {error}")
+        self.state.setText("ERROR")
+        self._speak("The task failed. Check the activity history for details.")
 
     def _confirm(self, message):
         self._speak("I need your approval before downloading or changing files.")
@@ -183,5 +199,7 @@ class ZikraWindow(QMainWindow):
         return dialog.exec() == QDialog.Accepted
 
     def closeEvent(self, event):
+        if self.task_worker and self.task_worker.isRunning():
+            self.task_worker.wait(3000)
         self.voice.stop()
         event.accept()

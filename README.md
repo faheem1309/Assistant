@@ -15,6 +15,8 @@ Included:
 - Date/time and configurable creator-profile responses
 - Installed-app discovery, launch, and confirmation-gated app closing
 - Task logging
+- Background task execution so downloads and searches do not block the dashboard
+- Atomic settings writes and rotating audit logs for resilience
 
 Requirements:
 - Windows 10/11 64-bit
@@ -50,6 +52,9 @@ For the timetable workflow, add the college URL in **Settings & Permissions**. Z
 
 Safety:
 Zikra does NOT execute arbitrary shell commands from natural language. Only registered, allow-listed tools are exposed.
+
+Production scope:
+This build is designed as a single-user Windows desktop app. A distributable production release still needs an installer/code signing process, automated test coverage, crash reporting with a privacy policy, and an update channel.
 
 Roadmap:
 v0.1 core + HUD + safe local tools

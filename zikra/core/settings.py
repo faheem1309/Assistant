@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 DEFAULTS = {"assistant_name": "Zikra", "creator_name": "", "voice_enabled": False,
@@ -22,4 +23,6 @@ class Settings:
     def save(self, **values):
         self.data.update(values)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
+        temporary = self.path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
+        os.replace(temporary, self.path)
