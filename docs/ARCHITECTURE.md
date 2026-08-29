@@ -1,10 +1,10 @@
 # Zikra Architecture
 
 ## Runtime
-User -> HUD -> Orchestrator -> Tool Registry -> Windows -> Verification -> Audit Log
+User -> Command Center -> Planner -> Permission Gate -> Tool Registry -> Windows -> Verification -> Audit Log
 
 ## Planned agent loop
-OBSERVE -> PLAN -> RISK CHECK -> ACT -> VERIFY -> REPORT
+UNDERSTAND -> CREATE PLAN -> CHECK PERMISSIONS -> ACT -> VERIFY -> REPORT
 
 ## Adapter priority
 1. Native Windows API
