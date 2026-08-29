@@ -1,0 +1,13 @@
+{
+  "assistant_name": "Zikra",
+  "platform": "Windows",
+  "autostart": false,
+  "voice_enabled": false,
+  "cloud_ai_enabled": false,
+  "permissions": {
+    "green": "automatic",
+    "yellow": "automatic_and_logged",
+    "orange": "confirmation_required",
+    "red": "blocked"
+  }
+}
