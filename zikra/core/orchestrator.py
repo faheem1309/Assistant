@@ -82,11 +82,15 @@ class ZikraOrchestrator:
         self._emit(on_update, title="Understanding request", state="running", step=1, total=1, detail=raw)
         if "timetable" in q or ("download" in q and "college" in q):
             return self._timetable_plan(raw, confirmed, on_update)
-        if q in {"date", "what is the date", "tell me the date", "today's date", "todays date"}:
+        if q in {"date and time", "time and date", "tell me the date and time", "tell the date and time", "what is the date and time", "what date and time is it", "date time"}:
+            msg = datetime.now().strftime("Today is %A, %d %B %Y. The time is %I:%M %p.")
+            self._emit(on_update, title="Date and time", state="completed", step=1, total=1, detail=msg, tool="clock")
+            return msg
+        if q in {"date", "what is the date", "tell me the date", "today's date", "todays date", "what day is it", "tell me today's date"}:
             msg = datetime.now().strftime("Today is %A, %d %B %Y.")
             self._emit(on_update, title="Date", state="completed", step=1, total=1, detail=msg, tool="clock")
             return msg
-        if q in {"time", "what time is it", "tell me the time", "current time"}:
+        if q in {"time", "what time is it", "tell me the time", "current time", "tell me time"}:
             msg = datetime.now().strftime("The time is %I:%M %p.")
             self._emit(on_update, title="Time", state="completed", step=1, total=1, detail=msg, tool="clock")
             return msg
