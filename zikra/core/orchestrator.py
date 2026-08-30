@@ -6,7 +6,7 @@ from .logger import AuditLogger
 from .permissions import PermissionManager, Risk
 from .settings import Settings
 from ..tools.system_tools import get_system_status
-from ..tools.windows_tools import launch_app, open_url_in_chrome, installed_apps, launch_installed_app, close_app
+from ..tools.windows_tools import launch_app, open_this_pc, open_url_in_chrome, installed_apps, launch_installed_app, close_app, close_explorer_windows
 from ..tools.filesystem_tools import list_downloads, find_files, create_folder, college_timetables_dir
 from ..tools.browser_tools import find_timetable_pdf, download_pdf, normalise_public_url
 
@@ -77,36 +77,49 @@ class ZikraOrchestrator:
         return f"Finished. I downloaded and verified the timetable PDF: {saved_path}"
 
     def execute(self, text, confirmed=False, on_update=None):
-        raw, q = text.strip(), text.strip().lower()
+        raw = text.strip()
+        # Speech recognition commonly adds punctuation and contractions. Normalise
+        # those before routing so natural requests work reliably.
+        q = re.sub(r"[^a-z0-9\s]", " ", raw.lower().replace("'s", " is"))
+        q = re.sub(r"\s+", " ", q).strip()
         self.logger.write("command_received", command=raw)
         self._emit(on_update, title="Understanding request", state="running", step=1, total=1, detail=raw)
         if "timetable" in q or ("download" in q and "college" in q):
             return self._timetable_plan(raw, confirmed, on_update)
-        if q in {"date and time", "time and date", "tell me the date and time", "tell the date and time", "what is the date and time", "what date and time is it", "date time"}:
+        if "date" in q and re.search(r"\btime\b", q):
             msg = datetime.now().strftime("Today is %A, %d %B %Y. The time is %I:%M %p.")
             self._emit(on_update, title="Date and time", state="completed", step=1, total=1, detail=msg, tool="clock")
             return msg
-        if q in {"date", "what is the date", "tell me the date", "today's date", "todays date", "what day is it", "tell me today's date"}:
+        if "date" in q or "what day" in q:
             msg = datetime.now().strftime("Today is %A, %d %B %Y.")
             self._emit(on_update, title="Date", state="completed", step=1, total=1, detail=msg, tool="clock")
             return msg
-        if q in {"time", "what time is it", "tell me the time", "current time", "tell me time"}:
+        if re.search(r"\btime\b", q):
             msg = datetime.now().strftime("The time is %I:%M %p.")
             self._emit(on_update, title="Time", state="completed", step=1, total=1, detail=msg, tool="clock")
             return msg
-        if any(phrase in q for phrase in ("who created you", "about your creator", "who is your creator", "tell me about your creator")):
+        if any(phrase in q for phrase in ("who created you", "about your creator", "who is your creator", "tell me about your creator", "who made you", "tell me about faheem", "about me")):
             creator = self.settings.data.get("creator_name", "").strip()
-            msg = f"I was configured for {creator}." if creator else "My creator has not been configured yet. Add a name in Settings and Permissions."
+            profile = self.settings.data.get("creator_profile", "").strip()
+            msg = f"My creator is {creator}. {profile}" if creator and profile else (f"My creator is {creator}." if creator else "My creator has not been configured yet. Add a name in Settings and Permissions.")
             self._emit(on_update, title="Creator profile", state="completed", step=1, total=1, detail=msg, tool="settings")
             return msg
         if q in {"list installed apps", "show installed apps", "list applications", "show applications"}:
             apps = list(installed_apps())
-            msg = "Installed launchable apps:\n" + "\n".join(f"• {name}" for name in apps[:100]) if apps else "I could not find registered launchable applications."
+            msg = "Installed launchable apps:\n" + "\n".join(f"- {name}" for name in apps[:100]) if apps else "I could not find registered launchable applications."
             self._emit(on_update, title="List installed apps", state="completed", step=1, total=1, detail=f"Found {len(apps)} apps.", tool="installed_apps")
             return msg
         close_match = re.match(r"(?:close|quit|exit)\s+(.+)$", q)
         if close_match:
             app = close_match.group(1).strip()
+            if app in {"this pc", "file explorer", "explorer window", "explorer windows"}:
+                if not confirmed:
+                    self._emit(on_update, title="Close File Explorer", state="confirmation", step=1, total=1, detail="This closes open File Explorer windows, not the Windows desktop.", tool="close_explorer_windows")
+                    return "CONFIRM: Close all open File Explorer windows?"
+                ok, msg = close_explorer_windows()
+                self.logger.write("tool_result", tool="close_explorer_windows", success=ok)
+                self._emit(on_update, title="Close File Explorer", state="completed" if ok else "failed", step=1, total=1, detail=msg, tool="close_explorer_windows")
+                return msg
             if not confirmed:
                 self._emit(on_update, title=f"Close {app}", state="confirmation", step=1, total=1, detail="Closing an app can discard unsaved work.", tool="close_app")
                 return f"CONFIRM: Close all running {app} processes? Unsaved work may be lost."
@@ -123,6 +136,14 @@ class ZikraOrchestrator:
         match = re.match(r"(?:open|launch|start)\s+(.+)$", q)
         if match:
             app = match.group(1).strip()
+            if app in {"this pc", "my computer"}:
+                self._emit(on_update, title="Open This PC", state="running", step=1, total=1, tool="open_this_pc")
+                ok, msg = open_this_pc()
+                self.logger.write("tool_result", tool="open_this_pc", success=ok)
+                self._emit(on_update, title="Open This PC", state="completed" if ok else "failed", step=1, total=1, detail=msg, tool="open_this_pc")
+                return msg
+            if app in {"file explorer", "explorer"}:
+                app = "explorer"
             self._emit(on_update, title=f"Open {app}", state="running", step=1, total=1, tool="launch_app")
             ok, msg = launch_app(app)
             if not ok:
@@ -132,13 +153,13 @@ class ZikraOrchestrator:
             return msg
         if "list downloads" in q or "show downloads" in q:
             items = list_downloads()
-            msg = "Your Downloads folder is empty or unavailable." if not items else "Latest Downloads:\n" + "\n".join(f"• {x}" for x in items[:20])
+            msg = "Your Downloads folder is empty or unavailable." if not items else "Latest Downloads:\n" + "\n".join(f"- {x}" for x in items[:20])
             self._emit(on_update, title="List Downloads", state="completed", step=1, total=1, detail=msg, tool="list_downloads")
             return msg
         match = re.search(r"find\s+(?:all\s+)?(?:the\s+)?(\w+)\s+files", q)
         if match:
             ext, results = match.group(1), find_files(match.group(1))
-            msg = f"I couldn't find any .{ext} files in the user profile." if not results else "Matches:\n" + "\n".join(f"• {x}" for x in results[:20])
+            msg = f"I couldn't find any .{ext} files in the user profile." if not results else "Matches:\n" + "\n".join(f"- {x}" for x in results[:20])
             self._emit(on_update, title=f"Find {ext} files", state="completed", step=1, total=1, detail=msg, tool="find_files")
             return msg
         match = re.match(r"create folder\s+(.+)$", q)
@@ -148,5 +169,7 @@ class ZikraOrchestrator:
             self._emit(on_update, title="Create folder", state="completed", step=1, total=1, detail=path, tool="create_folder")
             return f"Created folder: {path}"
         if q in {"help", "commands", "what can you do"}:
-            return "I can open approved apps, report system status, list Downloads, find files, create folders, and plan a protected college timetable task."
+            return "I can speak replies, open This PC or installed apps, close apps with your confirmation, report system status, list Downloads, find files, create folders, and plan a protected college timetable task."
+        if q in {"hello", "hi", "hey", "hello zikra", "hi zikra", "hey zikra"}:
+            return "Hello Fahima. I am online and ready to help."
         return "That capability is not enabled yet. Try 'open chrome', 'show system status', or ask me to find a timetable."

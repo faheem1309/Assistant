@@ -23,7 +23,15 @@ class VoiceService:
         try:
             import pyttsx3
             engine = pyttsx3.init()
-            engine.setProperty("rate", 180)
+            engine.setProperty("rate", 185)
+            # Prefer a clearly feminine installed Windows voice when present, while
+            # falling back cleanly to the system's default local voice.
+            voices = engine.getProperty("voices")
+            preferred = next((voice for voice in voices
+                              if any(word in (voice.name or "").lower()
+                                     for word in ("zira", "hazel", "female", "woman"))), None)
+            if preferred:
+                engine.setProperty("voice", preferred.id)
         except Exception:
             return
         while not self._stopped.is_set():

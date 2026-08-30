@@ -10,10 +10,10 @@ Included:
 - Live task status, progress, activity history, and tool indicators
 - Confirmation dialogs for file-changing workflows
 - Persisted settings and permissions panel
-- Optional local spoken task responses
-- Push-to-talk voice commands (when enabled in Settings)
+- Local spoken task responses using a preferred installed Windows feminine voice
+- Push-to-talk and opt-in hands-free voice commands (when enabled in Settings)
 - Date/time and configurable creator-profile responses
-- Installed-app discovery, launch, and confirmation-gated app closing
+- Installed-app discovery, launch, confirmation-gated app closing, and safe File Explorer window closing
 - Task logging
 - Background task execution so downloads and searches do not block the dashboard
 - Atomic settings writes and rotating audit logs for resilience
@@ -30,8 +30,7 @@ Install:
 Run:
     python main.py
 
-To enable speech, open **Settings & Permissions** and select **Speak Zikra's task responses**.
-To use the microphone, also select **Enable push-to-talk voice commands**, then press **LISTEN**. Voice recognition uses Google's speech recognition service, so it needs an internet connection. Zikra only listens after the button is pressed.
+Speech is enabled by default and every completed typed or spoken request is answered aloud. Open **Settings & Permissions** to change this. To use the microphone, enable **push-to-talk voice commands** and press **LISTEN**. You may enable **Hands-free listening** in the same panel; the interface displays `MIC ACTIVE` while it is listening, and the button stops it. Voice recognition uses Google's speech recognition service, so it needs an internet connection.
 
 Example commands:
 - open chrome
@@ -47,6 +46,9 @@ Example commands:
 - list installed apps
 - open Spotify
 - close Notepad
+- open This PC
+- close This PC
+- tell me about Fahima
 
 For the timetable workflow, add the college URL in **Settings & Permissions**. Zikra plans and validates the request, then asks for confirmation before any download or file change. For public, link-based college websites it opens Chrome, searches the configured domain for a matching timetable PDF, downloads it into `Documents/College/Timetables`, and verifies the PDF before reporting completion. Login-only, JavaScript-only, and CAPTCHA-protected portals are not supported yet.
 
